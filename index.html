@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Konversi Video Sederhana</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      #container {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 500px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Konversi Video Sederhana</h1>
+    <div id="container">
+      <button id="selectFileBtn">Pilih Video Input</button>
+      <button id="saveFileBtn" disabled>Pilih Lokasi Simpan</button>
+
+      <label for="formatSelect">Pilih format output:</label>
+      <select id="formatSelect">
+        <option value="mp4">MP4</option>
+        <option value="webm">WebM</option>
+        <option value="avi">AVI</option>
+        <option value="mov">MOV</option>
+        <option value="mkv">MKV</option>
+        <option value="flv">FLV</option>
+      </select>
+
+      <button id="convertBtn" disabled>Konversi</button>
+      <p id="status">Pilih video input dan output...</p>
+      <p id="filePathInput"></p>
+      <p id="filePathOutput"></p>
+    </div>
+
+    <script>
+      const selectFileBtn = document.getElementById('selectFileBtn');
+      const saveFileBtn = document.getElementById('saveFileBtn');
+      const formatSelect = document.getElementById('formatSelect');
+      const convertBtn = document.getElementById('convertBtn');
+      const statusText = document.getElementById('status');
+      const filePathInputText = document.getElementById('filePathInput');
+      const filePathOutputText = document.getElementById('filePathOutput');
+
+      let videoPathInput = null;
+      let videoPathOutput = null;
+
+      selectFileBtn.addEventListener('click', async () => {
+        videoPathInput = await window.ffmpegAPI.selectVideoFile();
+
+        if (videoPathInput) {
+          saveFileBtn.disabled = false;
+          statusText.innerText = 'Video input terpilih. Silakan pilih lokasi simpan.';
+          filePathInputText.innerText = `Input: ${videoPathInput}`;
+          filePathOutput = null;
+          filePathOutputText.innerText = '';
+          convertBtn.disabled = true;
+        } else {
+          saveFileBtn.disabled = true;
+          statusText.innerText = 'Pilih video input dan output...';
+          filePathInputText.innerText = '';
+        }
+      });
+
+      saveFileBtn.addEventListener('click', async () => {
+        if (!videoPathInput) {
+          statusText.innerText = 'Pilih video input dulu, bre!';
+          return;
+        }
+
+        const selectedFormat = formatSelect.value;
+        // Dapatkan path default dari main process
+        const defaultPath = await window.ffmpegAPI.getDefaultSavePath(videoPathInput, selectedFormat);
+
+        videoPathOutput = await window.ffmpegAPI.saveVideoFile(defaultPath);
+
+        if (videoPathOutput) {
+          convertBtn.disabled = false;
+          statusText.innerText = 'Siap dikonversi!';
+          filePathOutputText.innerText = `Output: ${videoPathOutput}`;
+        } else {
+          convertBtn.disabled = true;
+          statusText.innerText = 'Pilih video input dan output...';
+          filePathOutputText.innerText = '';
+        }
+      });
+
+      convertBtn.addEventListener('click', async () => {
+        if (!videoPathInput || !videoPathOutput) {
+          statusText.innerText = 'Tolong pilih file input dan output dulu, bre!';
+          return;
+        }
+
+        statusText.innerText = 'Mulai konversi...';
+        convertBtn.disabled = true;
+
+        try {
+          const result = await window.ffmpegAPI.convert(videoPathInput, videoPathOutput);
+
+          statusText.innerText = result;
+        } catch (error) {
+          statusText.innerText = `Error: ${error}`;
+        } finally {
+          convertBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
